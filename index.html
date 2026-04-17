@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edebiyat Dönemleri Tabu</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #e67e22;
+            --success: #27ae60;
+            --danger: #c0392b;
+            --bg: #f5f6fa;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; }
+        #header { width: 100%; background: white; padding: 15px; display: flex; justify-content: space-around; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: sticky; top: 0; }
+        .score { font-weight: bold; padding: 10px; border-radius: 5px; color: white; }
+        #scoreA { background: #3498db; }
+        #scoreB { background: #9b59b6; }
+        #timer { font-size: 1.5em; font-weight: bold; background: #eee; padding: 5px 20px; border-radius: 20px; }
+        
+        #card-container { margin-top: 50px; width: 90%; max-width: 400px; perspective: 1000px; }
+        #card { background: white; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden; text-align: center; border: 3px solid var(--primary); }
+        #main-word { background: var(--primary); color: white; padding: 25px; font-size: 1.8em; font-weight: bold; text-transform: uppercase; }
+        .taboo-word { padding: 12px; font-size: 1.2em; color: var(--danger); border-bottom: 1px solid #eee; font-weight: 500; }
+        
+        #controls { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 90%; max-width: 400px; }
+        button { padding: 15px; border: none; border-radius: 10px; color: white; font-weight: bold; cursor: pointer; font-size: 1em; }
+        #correct { background: var(--success); grid-column: span 2; }
+        #taboo { background: var(--danger); }
+        #pass { background: var(--accent); }
+
+        #overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.9); color: white; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; text-align: center; }
+        #start-btn { background: var(--success); padding: 20px 40px; font-size: 1.5em; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="header">
+    <div id="scoreA" class="score">Takım A: 0</div>
+    <div id="timer">60</div>
+    <div id="scoreB" class="score">Takım B: 0</div>
+</div>
+
+<div id="card-container">
+    <div id="card">
+        <div id="main-word">YÜKLENİYOR...</div>
+        <div id="taboo-list">
+            <div class="taboo-word">---</div>
+            <div class="taboo-word">---</div>
+            <div class="taboo-word">---</div>
+            <div class="taboo-word">---</div>
+            <div class="taboo-word">---</div>
+        </div>
+    </div>
+</div>
+
+<div id="controls">
+    <button id="correct">DOĞRU (+1)</button>
+    <button id="taboo">TABU (-1)</button>
+    <button id="pass">PAS (3)</button>
+</div>
+
+<div id="overlay">
+    <h1 id="msg-title">Edebiyat Tabu</h1>
+    <h2 id="msg-team">Takım A Başlıyor!</h2>
+    <p>Dönemleri, sanatçıları ve eserleri anlatmaya çalış!</p>
+    <button id="start-btn">OYUNU BAŞLAT</button>
+</div>
+
+<script>
+    const edebiyatKelimeleri = [
+        { word: "Tanzimat", taboo: ["Batılılaşma", "Şinasi", "Roman", "Hak", "Hürriyet"] },
+        { word: "Servet-i Fünun", taboo: ["Edebiyat-ı Cedide", "Ağır Dil", "Halit Ziya", "Tevfik Fikret", "Salon"] },
+        { word: "Milli Edebiyat", taboo: ["Ömer Seyfettin", "Yeni Lisan", "Halka Doğru", "Sade Dil", "Hece Ölçüsü"] },
+        { word: "Divan Edebiyatı", taboo: ["Gazel", "Kaside", "Aruz", "Saray", "Arapça-Farsça"] },
+        { word: "Halk Edebiyatı", taboo: ["Koşma", "Saz", "Aşık", "Yunus Emre", "Dörtlük"] },
+        { word: "Garip Akımı", taboo: ["Orhan Veli", "Ölçüsüz", "Kafiyesiz", "Sıradan İnsan", "Birinci Yeni"] },
+        { word: "İslamiyet Öncesi", taboo: ["Koşuk", "Sagu", "Sav", "Göktürk", "Sözlü"] },
+        { word: "Mai ve Siyah", taboo: ["Halit Ziya", "Ahmet Cemil", "Roman", "Servet-i Fünun", "Nesil"] },
+        { word: "Şinasi", taboo: ["Şair Evlenmesi", "Tercüman-ı Ahval", "İlk", "Tiyatro", "Gazete"] },
+        { word: "Namık Kemal", taboo: ["Vatan Yahut Silistre", "Hürriyet", "Ziya Paşa", "Sürgün", "Şair"] },
+        { word: "Yedi Meşaleciler", taboo: ["Şiir", "Canlılık", "Samimiyet", "Ziya Osman Saba", "Topluluk"] },
+        { word: "Cumhuriyet Dönemi", taboo: ["Modern", "Roman", "Hikaye", "Atatürk", "Yeni"] },
+        { word: "Mesnevi", taboo: ["Mevlana", "Beyit", "Hikaye", "Aruz", "Divan"] },
+        { word: "Nutuk", taboo: ["Mustafa Kemal", "Söylev", "Kurtuluş Savaşı", "Tarih", "Belge"] },
+        { word: "Karagöz", taboo: ["Gölge Oyunu", "Hacivat", "Geleneksel", "Küşteri", "Sahne"] },
+        { word: "Fecr-i Ati", taboo: ["Ahmet Haşim", "Şahsi", "Muhterem", "Beyanname", "Şiir"] },
+        { word: "İkinci Yeni", taboo: ["İmge", "Soyut", "Cemal Süreya", "Ece Ayhan", "Kapalı"] },
+        { word: "Orhun Yazıtları", taboo: ["Bilge Kağan", "Kültigin", "Tonyukuk", "Türk Adı", "Taş"] },
+        { word: "Dede Korkut", taboo: ["Destan", "Hikaye", "Oğuzlar", "Geçiş Dönemi", "Bamsı Beyrek"] },
+        { word: "Aruz Ölçüsü", taboo: ["Hece", "Kalıp", "Kısa", "Uzun", "Divan"] }
+    ];
+
+    let scoreA = 0, scoreB = 0, currentTeam = 'A', timer = 60, interval, passes = 3, currentCard;
+
+    function getCard() {
+        currentCard = edebiyatKelimeleri[Math.floor(Math.random() * edebiyatKelimeleri.length)];
+        document.getElementById('main-word').innerText = currentCard.word;
+        const list = document.getElementById('taboo-list');
+        list.innerHTML = '';
+        currentCard.taboo.forEach(w => {
+            const div = document.createElement('div');
+            div.className = 'taboo-word';
+            div.innerText = w;
+            list.appendChild(div);
+        });
+    }
+
+    function startTimer() {
+        interval = setInterval(() => {
+            timer--;
+            document.getElementById('timer').innerText = timer;
+            if(timer <= 0) endRound();
+        }, 1000);
+    }
+
+    function endRound() {
+        clearInterval(interval);
+        document.getElementById('overlay').style.display = 'flex';
+        document.getElementById('msg-title').innerText = "SÜRE DOLDU!";
+        currentTeam = currentTeam === 'A' ? 'B' : 'A';
+        document.getElementById('msg-team').innerText = "Sıra Takım " + currentTeam + "'de";
+        document.getElementById('start-btn').innerText = "DEVAM ET";
+    }
+
+    document.getElementById('start-btn').onclick = () => {
+        document.getElementById('overlay').style.display = 'none';
+        timer = 60;
+        passes = 3;
+        document.getElementById('pass').innerText = "PAS (3)";
+        getCard();
+        startTimer();
+    };
+
+    document.getElementById('correct').onclick = () => {
+        if(currentTeam === 'A') scoreA++; else scoreB++;
+        updateScores();
+        getCard();
+    };
+
+    document.getElementById('taboo').onclick = () => {
+        if(currentTeam === 'A') scoreA--; else scoreB--;
+        updateScores();
+        getCard();
+    };
+
+    document.getElementById('pass').onclick = () => {
+        if(passes > 0) {
+            passes--;
+            document.getElementById('pass').innerText = "PAS (" + passes + ")";
+            getCard();
+        }
+    };
+
+    function updateScores() {
+        document.getElementById('scoreA').innerText = "Takım A: " + scoreA;
+        document.getElementById('scoreB').innerText = "Takım B: " + scoreB;
+    }
+</script>
+
+</body>
+</html>
